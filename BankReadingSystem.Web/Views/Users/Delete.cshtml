@@ -1,0 +1,31 @@
+@model UserDeleteViewModel
+@{
+    ViewData["Title"] = "Delete User";
+}
+
+<div class="card border-danger">
+    <div class="card-body">
+        <div class="alert alert-danger" role="alert">
+            Deleting a user removes their sign-in access permanently. This action cannot be undone.
+        </div>
+
+        <dl class="row">
+            <dt class="col-sm-3">Full Name</dt>
+            <dd class="col-sm-9">@Model.FullName</dd>
+
+            <dt class="col-sm-3">Username</dt>
+            <dd class="col-sm-9">@Model.UserName</dd>
+
+            <dt class="col-sm-3">Email</dt>
+            <dd class="col-sm-9">@Model.Email</dd>
+        </dl>
+
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div class="form-actions mt-4">
+                <button type="submit" class="btn btn-danger">Delete User</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>

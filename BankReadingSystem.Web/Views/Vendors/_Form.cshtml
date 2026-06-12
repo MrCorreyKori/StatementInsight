@@ -1,0 +1,32 @@
+@model VendorFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<input type="hidden" asp-for="VendorId" />
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="VendorName" class="form-label"></label>
+        <input asp-for="VendorName" class="form-control" />
+        <span asp-validation-for="VendorName" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="AccountNumber" class="form-label"></label>
+        <input asp-for="AccountNumber" class="form-control" />
+        <span asp-validation-for="AccountNumber" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="IFSCCode" class="form-label"></label>
+        <input asp-for="IFSCCode" class="form-control" />
+        <span asp-validation-for="IFSCCode" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="AccountLast4Digits" class="form-label"></label>
+        <input asp-for="AccountLast4Digits" class="form-control" maxlength="4" />
+        <span asp-validation-for="AccountLast4Digits" class="text-danger"></span>
+    </div>
+    <div class="col-12">
+        <div class="form-check">
+            <input asp-for="IsActive" class="form-check-input" />
+            <label asp-for="IsActive" class="form-check-label"></label>
+        </div>
+    </div>
+</div>

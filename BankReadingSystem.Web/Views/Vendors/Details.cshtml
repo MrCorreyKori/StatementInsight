@@ -1,0 +1,52 @@
+@model Vendor
+@{
+    ViewData["Title"] = "Vendor Details";
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Vendor Name</dt>
+            <dd class="col-sm-9">@Model.VendorName</dd>
+            <dt class="col-sm-3">Account Number</dt>
+            <dd class="col-sm-9">@Model.AccountNumber</dd>
+            <dt class="col-sm-3">IFSC</dt>
+            <dd class="col-sm-9">@Model.IFSCCode</dd>
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">@(Model.IsActive ? "Active" : "Disabled")</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header bg-white fw-semibold">Recent Transactions</div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped datatable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Mode</th>
+                        <th>Reference</th>
+                        <th>Narration</th>
+                        <th class="text-end">Debit</th>
+                        <th class="text-end">Credit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Transactions)
+                    {
+                        <tr>
+                            <td>@item.TransactionDate.ToString("dd-MMM-yyyy")</td>
+                            <td>@item.Mode</td>
+                            <td>@item.ReferenceNumber</td>
+                            <td>@item.Narration</td>
+                            <td class="text-end">@item.DebitAmount.ToString("N2")</td>
+                            <td class="text-end">@item.CreditAmount.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,274 @@
+@model DashboardViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="dashboardMonth">Month</label>
+                <select class="form-select" id="dashboardMonth" asp-items="Model.MonthOptions"></select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="dashboardYear">Year</label>
+                <select class="form-select" id="dashboardYear" asp-items="Model.YearOptions"></select>
+            </div>
+            <div class="col-md-4">
+                <div class="text-muted small">Dashboard Period</div>
+                <div class="h5 mb-0" id="dashboardPeriodLabel">
+                    @Model.MonthOptions.First(x => x.Selected).Text @Model.SelectedYear
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted">Total Debits</div>
+                <div class="display-6" id="monthlyDebitTotal">@Model.MonthlyDebitTotal.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted">Total Credits</div>
+                <div class="display-6" id="monthlyCreditTotal">@Model.MonthlyCreditTotal.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted">Net Cash Flow</div>
+                <div class="display-6" id="netCashFlow">@Model.NetCashFlow.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted">Transaction Count</div>
+                <div class="display-6" id="transactionCount">@Model.TransactionCount</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header bg-white fw-semibold">Debit / Credit Trend</div>
+            <div class="card-body">
+                <canvas id="monthlyChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header bg-white fw-semibold">Top Vendors</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Vendor</th>
+                                <th class="text-end">Transactions</th>
+                                <th class="text-end">Debit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topVendorsBody">
+                            @foreach (var vendor in Model.TopVendors)
+                            {
+                                <tr>
+                                    <td>@vendor.VendorName</td>
+                                    <td class="text-end">@vendor.TransactionCount</td>
+                                    <td class="text-end">@vendor.TotalDebit.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-semibold">Charges</div>
+            <div class="card-body">
+                <div class="text-muted">Charge Count</div>
+                <div class="h3" id="chargeCount">@Model.ChargeCount</div>
+                <div class="text-muted">Charge Total</div>
+                <div class="h3 mb-0" id="chargesTotal">@Model.ChargesTotal.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-white fw-semibold">Recent Transactions</div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Vendor</th>
+                                <th class="text-end">Debit</th>
+                                <th class="text-end">Credit</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lastTransactionsBody">
+                            @foreach (var item in Model.LastTransactions)
+                            {
+                                <tr>
+                                    <td>@item.TransactionDate.ToString("dd-MMM-yyyy")</td>
+                                    <td>@item.VendorName</td>
+                                    <td class="text-end">@item.DebitAmount.ToString("N2")</td>
+                                    <td class="text-end">@item.CreditAmount.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const currencyFormatter = new Intl.NumberFormat('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+        const integerFormatter = new Intl.NumberFormat('en-IN');
+        function getChartThemeColors() {
+            const styles = getComputedStyle(document.documentElement);
+            return {
+                text: styles.getPropertyValue('--text').trim(),
+                border: styles.getPropertyValue('--border').trim(),
+                danger: styles.getPropertyValue('--danger').trim(),
+                success: styles.getPropertyValue('--success').trim()
+            };
+        }
+
+        const chartThemeColors = getChartThemeColors();
+
+        const dashboardChart = new Chart(document.getElementById('monthlyChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(JsonSerializer.Serialize(Model.ChartLabels)),
+                datasets: [
+                    { label: 'Debit', data: @Html.Raw(JsonSerializer.Serialize(Model.DebitSeries)), backgroundColor: chartThemeColors.danger },
+                    { label: 'Credit', data: @Html.Raw(JsonSerializer.Serialize(Model.CreditSeries)), backgroundColor: chartThemeColors.success }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: { color: chartThemeColors.text }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: chartThemeColors.text },
+                        grid: { color: chartThemeColors.border }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: chartThemeColors.text },
+                        grid: { color: chartThemeColors.border }
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('bankReadingSystem:themeChanged', function () {
+            const colors = getChartThemeColors();
+            dashboardChart.data.datasets[0].backgroundColor = colors.danger;
+            dashboardChart.data.datasets[1].backgroundColor = colors.success;
+            dashboardChart.options.plugins.legend.labels.color = colors.text;
+            dashboardChart.options.scales.x.ticks.color = colors.text;
+            dashboardChart.options.scales.x.grid.color = colors.border;
+            dashboardChart.options.scales.y.ticks.color = colors.text;
+            dashboardChart.options.scales.y.grid.color = colors.border;
+            dashboardChart.update();
+        });
+
+        function formatDate(value) {
+            return new Date(value).toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            }).replace(/ /g, '-');
+        }
+
+        function renderTopVendors(vendors) {
+            const body = $('#topVendorsBody').empty();
+            if (!vendors.length) {
+                body.append('<tr><td colspan="3" class="text-muted text-center">No vendor activity for this period.</td></tr>');
+                return;
+            }
+
+            vendors.forEach(function (vendor) {
+                $('<tr>')
+                    .append($('<td>').text(vendor.vendorName))
+                    .append($('<td class="text-end">').text(integerFormatter.format(vendor.transactionCount)))
+                    .append($('<td class="text-end">').text(currencyFormatter.format(vendor.totalDebit)))
+                    .appendTo(body);
+            });
+        }
+
+        function renderLastTransactions(transactions) {
+            const body = $('#lastTransactionsBody').empty();
+            if (!transactions.length) {
+                body.append('<tr><td colspan="4" class="text-muted text-center">No transactions for this period.</td></tr>');
+                return;
+            }
+
+            transactions.forEach(function (transaction) {
+                $('<tr>')
+                    .append($('<td>').text(formatDate(transaction.transactionDate)))
+                    .append($('<td>').text(transaction.vendorName))
+                    .append($('<td class="text-end">').text(currencyFormatter.format(transaction.debitAmount)))
+                    .append($('<td class="text-end">').text(currencyFormatter.format(transaction.creditAmount)))
+                    .appendTo(body);
+            });
+        }
+
+        function refreshDashboard() {
+            const month = $('#dashboardMonth').val();
+            const year = $('#dashboardYear').val();
+
+            $.get('@Url.Action("DashboardData", "Home")', { month, year })
+                .done(function (data) {
+                    $('#monthlyDebitTotal').text(currencyFormatter.format(data.monthlyDebitTotal));
+                    $('#monthlyCreditTotal').text(currencyFormatter.format(data.monthlyCreditTotal));
+                    $('#netCashFlow').text(currencyFormatter.format(data.netCashFlow));
+                    $('#transactionCount').text(integerFormatter.format(data.transactionCount));
+                    $('#chargeCount').text(integerFormatter.format(data.chargeCount));
+                    $('#chargesTotal').text(currencyFormatter.format(data.chargesTotal));
+                    $('#dashboardPeriodLabel').text($('#dashboardMonth option:selected').text() + ' ' + year);
+
+                    dashboardChart.data.labels = data.chartLabels;
+                    dashboardChart.data.datasets[0].data = data.debitSeries;
+                    dashboardChart.data.datasets[1].data = data.creditSeries;
+                    dashboardChart.update();
+
+                    renderTopVendors(data.topVendors);
+                    renderLastTransactions(data.lastTransactions);
+                });
+        }
+
+        $('#dashboardMonth, #dashboardYear').on('change', refreshDashboard);
+    </script>
+}

@@ -1,0 +1,35 @@
+@model ReportFilterViewModel
+@{
+    ViewData["Title"] = "Monthly Report";
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="Month" class="form-label"></label>
+                <input asp-for="Month" type="number" min="1" max="12" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Year" class="form-label"></label>
+                <input asp-for="Year" type="number" min="2000" max="2100" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="VendorId" class="form-label"></label>
+                <select asp-for="VendorId" asp-items="Model.Vendors" class="form-select select2">
+                    <option value="">All Vendors</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">Run</button>
+                <a class="btn btn-outline-success flex-fill" asp-action="ExportMonthly" asp-route-month="@Model.Month" asp-route-year="@Model.Year" asp-route-vendorId="@Model.VendorId">Export</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <partial name="_ReportTable" model="Model.Rows" />
+    </div>
+</div>

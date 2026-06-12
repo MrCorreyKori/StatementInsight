@@ -1,0 +1,86 @@
+@model IEnumerable<VendorListItemViewModel>
+@{
+    ViewData["Title"] = "Vendors";
+    var remapScanned = TempData["RemapTransactionsScanned"] as int?;
+    var remapUpdated = TempData["RemapTransactionsUpdated"] as int?;
+    var remapRemaining = TempData["RemapTransactionsRemainingUnmapped"] as int?;
+}
+
+@if (remapScanned.HasValue && remapUpdated.HasValue && remapRemaining.HasValue)
+{
+    <div class="alert alert-info">
+        <div class="fw-semibold mb-2">Vendor remapping completed</div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="small text-muted">Transactions Scanned</div>
+                <div class="h5 mb-0">@remapScanned.Value</div>
+            </div>
+            <div class="col-md-4">
+                <div class="small text-muted">Transactions Updated</div>
+                <div class="h5 mb-0">@remapUpdated.Value</div>
+            </div>
+            <div class="col-md-4">
+                <div class="small text-muted">Remaining Unmapped</div>
+                <div class="h5 mb-0">@remapRemaining.Value</div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Vendor List</span>
+        @if (User.IsInRole(ApplicationRoles.Admin))
+        {
+            <div class="d-flex gap-2">
+                <form asp-action="ReprocessUnmappedTransactions" method="post">
+                    <button class="btn btn-outline-primary btn-sm" type="submit">Reprocess Unmapped Transactions</button>
+                </form>
+                <a class="btn btn-primary btn-sm" asp-action="Create">Add Vendor</a>
+            </div>
+        }
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped datatable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Account Number</th>
+                        <th>IFSC</th>
+                        <th>Last 4</th>
+                        <th>Status</th>
+                        <th>Transactions</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.VendorName</td>
+                            <td>@item.AccountNumber</td>
+                            <td>@item.IFSCCode</td>
+                            <td>@item.AccountLast4Digits</td>
+                            <td><span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">@(item.IsActive ? "Active" : "Disabled")</span></td>
+                            <td>@item.TransactionCount</td>
+                            <td class="text-end">
+                                <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@item.VendorId">View</a>
+                                @if (User.IsInRole(ApplicationRoles.Admin))
+                                {
+                                    <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@item.VendorId">Edit</a>
+                                    @if (item.IsActive)
+                                    {
+                                        <form class="d-inline" asp-action="Disable" asp-route-id="@item.VendorId" method="post">
+                                            <button class="btn btn-outline-danger btn-sm" type="submit">Disable</button>
+                                        </form>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

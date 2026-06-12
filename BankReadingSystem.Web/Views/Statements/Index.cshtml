@@ -1,0 +1,40 @@
+@model IEnumerable<StatementUploadListItemViewModel>
+@{
+    ViewData["Title"] = "Statement Uploads";
+}
+
+<div class="card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">Uploaded Statements</span>
+        <a class="btn btn-primary btn-sm" asp-action="Upload">Upload Statement</a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped datatable">
+                <thead>
+                    <tr>
+                        <th>File Name</th>
+                        <th>From</th>
+                        <th>To</th>
+                        <th>Uploaded</th>
+                        <th>Uploaded By</th>
+                        <th class="text-end">Imported</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.FileName</td>
+                            <td>@item.StatementFromDate.ToString("dd-MMM-yyyy")</td>
+                            <td>@item.StatementToDate.ToString("dd-MMM-yyyy")</td>
+                            <td>@item.UploadedDate.ToLocalTime().ToString("dd-MMM-yyyy HH:mm")</td>
+                            <td>@item.UploadedBy</td>
+                            <td class="text-end">@item.ImportedTransactionCount</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

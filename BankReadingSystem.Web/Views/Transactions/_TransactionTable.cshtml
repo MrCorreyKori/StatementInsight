@@ -1,0 +1,223 @@
+@model IEnumerable<TransactionListItemViewModel>
+@{
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var canEditTransactions = User.IsInRole(ApplicationRoles.Admin);
+}
+
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        @statusMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped datatable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Vendor</th>
+                        <th>Mode</th>
+                        <th>Reference</th>
+                        <th>Narration</th>
+                        <th class="text-end">Debit</th>
+                        <th class="text-end">Credit</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        var vendorBadgeClass = item.VendorStatus switch
+                        {
+                            "Mapped Vendor" => "text-bg-success",
+                            "Temporary Vendor" => "text-bg-info",
+                            _ => "text-bg-secondary"
+                        };
+                        var amountType = item.DebitAmount > 0 ? "Debit" : item.CreditAmount > 0 ? "Credit" : "Zero";
+                        <tr>
+                            <td>@item.TransactionDate.ToString("dd-MMM-yyyy")</td>
+                            <td>
+                                <div class="fw-semibold">@item.VendorName</div>
+                                <span class="badge @vendorBadgeClass">@item.VendorStatus</span>
+                            </td>
+                            <td><span class="badge text-bg-light">@item.Mode</span></td>
+                            <td>@item.ReferenceNumber</td>
+                            <td>@item.Narration</td>
+                            <td class="text-end">@item.DebitAmount.ToString("N2")</td>
+                            <td class="text-end">@item.CreditAmount.ToString("N2")</td>
+                            <td>
+                                <span class="badge @(amountType == "Debit" ? "text-bg-danger" : amountType == "Credit" ? "text-bg-success" : "text-bg-secondary")">@amountType</span>
+                                @if (item.IsCharge)
+                                {
+                                    <span class="badge text-bg-warning">Charge</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Transaction actions">
+                                    <button type="button"
+                                            class="btn btn-outline-secondary js-transaction-details"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#transactionDetailsModal"
+                                            data-date="@item.TransactionDate.ToString("dd-MMM-yyyy")"
+                                            data-vendor="@item.VendorName"
+                                            data-mode="@item.Mode"
+                                            data-reference="@item.ReferenceNumber"
+                                            data-narration="@item.Narration"
+                                            data-debit="@item.DebitAmount.ToString("N2")"
+                                            data-credit="@item.CreditAmount.ToString("N2")"
+                                            data-balance="@item.Balance.ToString("N2")"
+                                            data-status="@item.VendorStatus">
+                                        View Details
+                                    </button>
+                                    @if (canEditTransactions)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-outline-primary js-edit-vendor"
+                                                data-transaction-id="@item.TransactionId"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editVendorModal">
+                                            Edit Vendor
+                                        </button>
+                                        <form class="d-inline" asp-controller="Transactions" asp-action="ToggleCharge" asp-route-id="@item.TransactionId" method="post">
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button class="btn @(item.IsCharge ? "btn-outline-warning" : "btn-outline-danger")" type="submit">
+                                                @(item.IsCharge ? "Remove Charge" : "Mark as Charge")
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="transactionDetailsModal" tabindex="-1" aria-labelledby="transactionDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="transactionDetailsModalLabel">Transaction Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3">Date</dt>
+                    <dd class="col-sm-9" data-detail="date"></dd>
+                    <dt class="col-sm-3">Vendor</dt>
+                    <dd class="col-sm-9" data-detail="vendor"></dd>
+                    <dt class="col-sm-3">Vendor Status</dt>
+                    <dd class="col-sm-9" data-detail="status"></dd>
+                    <dt class="col-sm-3">Mode</dt>
+                    <dd class="col-sm-9" data-detail="mode"></dd>
+                    <dt class="col-sm-3">Reference</dt>
+                    <dd class="col-sm-9" data-detail="reference"></dd>
+                    <dt class="col-sm-3">Narration</dt>
+                    <dd class="col-sm-9" data-detail="narration"></dd>
+                    <dt class="col-sm-3">Debit</dt>
+                    <dd class="col-sm-9" data-detail="debit"></dd>
+                    <dt class="col-sm-3">Credit</dt>
+                    <dd class="col-sm-9" data-detail="credit"></dd>
+                    <dt class="col-sm-3">Balance</dt>
+                    <dd class="col-sm-9" data-detail="balance"></dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (canEditTransactions)
+{
+    <div class="modal fade" id="editVendorModal" tabindex="-1" aria-labelledby="editVendorModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" asp-controller="Transactions" asp-action="EditVendor" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="TransactionId" id="editVendorTransactionId" />
+                <input type="hidden" name="ReturnUrl" value="@returnUrl" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editVendorModalLabel">Edit Vendor</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="small text-muted mb-3" id="editVendorNarration"></div>
+                    <div class="mb-3">
+                        <label class="form-label" for="editVendorAssignmentType">Vendor Assignment</label>
+                        <select class="form-select" name="AssignmentType" id="editVendorAssignmentType">
+                            <option value="Existing">Existing Vendor</option>
+                            <option value="None">No Vendor</option>
+                            <option value="Temporary">Temporary Vendor</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" data-vendor-section="existing">
+                        <label class="form-label" for="editVendorId">Existing Vendor</label>
+                        <select class="form-select select2" name="VendorId" id="editVendorId">
+                            <option value="">Select vendor</option>
+                        </select>
+                    </div>
+                    <div class="mb-3 d-none" data-vendor-section="temporary">
+                        <label class="form-label" for="editVendorDisplayName">Temporary Vendor Name</label>
+                        <input class="form-control" name="VendorDisplayName" id="editVendorDisplayName" maxlength="200" />
+                        <div class="form-text">This name is saved only on this transaction. It does not create a vendor master record.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Vendor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        $('.js-transaction-details').on('click', function () {
+            const button = $(this);
+            const modal = $('#transactionDetailsModal');
+            ['date', 'vendor', 'status', 'mode', 'reference', 'narration', 'debit', 'credit', 'balance'].forEach(function (key) {
+                modal.find(`[data-detail="${key}"]`).text(button.data(key));
+            });
+        });
+
+        function updateVendorSections() {
+            const assignmentType = $('#editVendorAssignmentType').val();
+            $('[data-vendor-section="existing"]').toggleClass('d-none', assignmentType !== 'Existing');
+            $('[data-vendor-section="temporary"]').toggleClass('d-none', assignmentType !== 'Temporary');
+        }
+
+        $('#editVendorAssignmentType').on('change', updateVendorSections);
+
+        $('.js-edit-vendor').on('click', function () {
+            const transactionId = $(this).data('transaction-id');
+            const vendorSelect = $('#editVendorId');
+
+            $('#editVendorTransactionId').val(transactionId);
+            $('#editVendorNarration').text('Loading transaction details...');
+            vendorSelect.empty().append($('<option>', { value: '', text: 'Select vendor' }));
+
+            $.get('@Url.Action("EditVendor", "Transactions")', { id: transactionId })
+                .done(function (data) {
+                    $('#editVendorNarration').text(data.narration);
+                    $('#editVendorAssignmentType').val(data.assignmentType);
+                    $('#editVendorDisplayName').val(data.vendorDisplayName || '');
+
+                    data.vendors.forEach(function (vendor) {
+                        vendorSelect.append($('<option>', { value: vendor.id, text: vendor.text }));
+                    });
+
+                    vendorSelect.val(data.vendorId ? data.vendorId.toString() : '').trigger('change');
+                    updateVendorSections();
+                })
+                .fail(function () {
+                    $('#editVendorNarration').text('Could not load transaction details.');
+                });
+        });
+    });
+</script>

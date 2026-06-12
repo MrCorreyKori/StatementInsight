@@ -1,0 +1,22 @@
+@model StatementUploadViewModel
+@{
+    ViewData["Title"] = "Upload Statement";
+}
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Upload" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="mb-3">
+                <label asp-for="StatementPdf" class="form-label"></label>
+                <input asp-for="StatementPdf" type="file" accept=".csv,text/csv,.pdf,application/pdf" class="form-control" />
+                <span asp-validation-for="StatementPdf" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Upload and Import</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,152 @@
+@model StatementUploadResultViewModel
+@{
+    ViewData["Title"] = "Upload Result";
+    var validation = Model.ValidationResult;
+    var validationStatusClass = validation.Passed ? "text-bg-success" : "text-bg-danger";
+    var runningBalanceStatus = validation.RunningBalanceValid ? "PASS" : "FAIL";
+    var goldenDatasetStatus = validation.GoldenDatasetCompared
+        ? validation.GoldenDatasetMatched ? "MATCHED" : "DIFFERENCES FOUND"
+        : "NOT COMPARED";
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-3 justify-content-between align-items-start">
+            <div>
+                <div class="text-muted small text-uppercase">Validation Status</div>
+                <h2 class="h4 mb-1">Import completed for @Model.FileName</h2>
+                <div class="text-muted">Statement upload #@Model.StatementUploadId</div>
+            </div>
+            <span class="badge @validationStatusClass fs-5 px-4 py-3">@(validation.Passed ? "PASS" : "FAIL")</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-semibold">Import Metrics</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="border rounded p-3 h-100">
+                            <div class="text-muted">Parsed</div>
+                            <div class="h3 mb-0">@Model.ParsedTransactionCount</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-3 h-100">
+                            <div class="text-muted">Imported</div>
+                            <div class="h3 mb-0">@Model.ImportedTransactionCount</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-3 h-100">
+                            <div class="text-muted">Duplicates Skipped</div>
+                            <div class="h3 mb-0">@Model.SkippedDuplicateCount</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="border rounded p-3 h-100">
+                            <div class="text-muted">Charges Detected</div>
+                            <div class="h3 mb-0">@Model.ChargeCount</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-semibold">Validation Metrics</div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="text-muted">Transaction Count</div>
+                    <div class="h3">@validation.TransactionCount</div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <div class="text-muted">Total Debits</div>
+                        <div class="h5">@validation.TotalDebits.ToString("N2")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Total Credits</div>
+                        <div class="h5">@validation.TotalCredits.ToString("N2")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Opening Balance</div>
+                        <div class="h5">@validation.OpeningBalance.ToString("N2")</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="text-muted">Closing Balance</div>
+                        <div class="h5">@validation.ClosingBalance.ToString("N2")</div>
+                    </div>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted">Running Balance</div>
+                        <div class="small text-muted">@validation.RunningBalanceFailureCount mismatch(es)</div>
+                    </div>
+                    <span class="badge @(validation.RunningBalanceValid ? "text-bg-success" : "text-bg-danger") fs-6">@runningBalanceStatus</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header bg-white fw-semibold">Golden Dataset Metrics</div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <div class="text-muted">Comparison</div>
+                        @if (validation.GoldenDatasetCompared)
+                        {
+                            <div class="small text-muted">@validation.GoldenDatasetName</div>
+                        }
+                        else
+                        {
+                            <div class="small text-muted">Not compared to a golden dataset.</div>
+                        }
+                    </div>
+                    <span class="badge @(validation.GoldenDatasetMatched ? "text-bg-success" : validation.GoldenDatasetCompared ? "text-bg-warning" : "text-bg-secondary") fs-6">@goldenDatasetStatus</span>
+                </div>
+                <div class="text-muted">Differences</div>
+                <div class="h3 mb-0">@validation.GoldenDatasetDifferences.Count</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-body">
+        @if (validation.RunningBalanceErrors.Count > 0)
+        {
+            <div class="alert alert-danger mt-3 mb-0">
+                <div class="fw-semibold">Running balance errors</div>
+                <ul class="mb-0">
+                    @foreach (var error in validation.RunningBalanceErrors)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+            </div>
+        }
+        @if (validation.GoldenDatasetDifferences.Count > 0)
+        {
+            <div class="alert alert-warning mt-3 mb-0">
+                <div class="fw-semibold">Golden dataset differences</div>
+                <ul class="mb-0">
+                    @foreach (var difference in validation.GoldenDatasetDifferences)
+                    {
+                        <li>@difference</li>
+                    }
+                </ul>
+            </div>
+        }
+        <div class="mt-4">
+            <a class="btn btn-primary" asp-controller="Transactions" asp-action="Search">Search Transactions</a>
+            <a class="btn btn-outline-secondary" asp-action="Upload">Upload Another</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,37 @@
+@model ReportFilterViewModel
+@{
+    ViewData["Title"] = "Date Range Report";
+    var fromDateValue = Model.FromDate?.ToString("yyyy-MM-dd");
+    var toDateValue = Model.ToDate?.ToString("yyyy-MM-dd");
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="FromDate" class="form-label"></label>
+                <input asp-for="FromDate" type="date" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="ToDate" class="form-label"></label>
+                <input asp-for="ToDate" type="date" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="VendorId" class="form-label"></label>
+                <select asp-for="VendorId" asp-items="Model.Vendors" class="form-select select2">
+                    <option value="">All Vendors</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill">Run</button>
+                <a class="btn btn-outline-success flex-fill" asp-action="ExportDateRange" asp-route-fromDate="@fromDateValue" asp-route-toDate="@toDateValue" asp-route-vendorId="@Model.VendorId">Export</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <partial name="_ReportTable" model="Model.Rows" />
+    </div>
+</div>
